@@ -41,7 +41,8 @@ $("loc").onclick=()=>{if(!navigator.geolocation){c.textContent="Position non pri
 function startWatch(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,timeout:30000,maximumAge:5000})}
 /* Carte */
 function showMe(){if(!map||!me)return;if(!meMk){meMk=L.circleMarker(me,{radius:9,color:"#fff",weight:3,fillColor:"#e11d48",fillOpacity:1}).addTo(map);meMk.bringToFront();meMk.bindTooltip("Moi",{permanent:true,direction:"top",className:"lb"})}else meMk.setLatLng(me)}
-function draw(fit){const nx=N.findIndex((_,i)=>!d.has(i)),vis=only&&nx>=0?[nx,nx+1,nx+2].filter(i=>i<N.length):N.map((_,i)=>i),z=map.getZoom(),seen=new Map(),pts=[];
+function draw(fit){if(!map)return;try{drawIn(fit)}catch(e){console.error(e)}}
+function drawIn(fit){const nx=N.findIndex((_,i)=>!d.has(i)),vis=only&&nx>=0?[nx,nx+1,nx+2].filter(i=>i<N.length):N.map((_,i)=>i),z=map.getZoom(),seen=new Map(),pts=[];
  layer.clearLayers();vis.forEach(i=>{const k=G[i].join();if(!seen.has(k))seen.set(k,[]);seen.get(k).push(i)});
  seen.forEach(ix=>{const i=ix[0],pp=G[i];pts.push(pp);
   const mk=L.circleMarker(pp,{radius:i===nx?7:5,color:"#fff",weight:1.5,fillColor:i===nx?"#f59e0b":d.has(i)?"#16a34a":"#1a73e8",fillOpacity:1}).addTo(layer);
@@ -52,7 +53,7 @@ function draw(fit){const nx=N.findIndex((_,i)=>!d.has(i)),vis=only&&nx>=0?[nx,nx
  if(!(only&&nx>=0)&&note)$("inf").innerHTML=note;
  if(fit&&pts.length)map.fitBounds(L.latLngBounds(dm<=5?pts.concat([me]):pts),{padding:[50,50],maxZoom:17});showMe()}
 $("m").onclick=()=>{only=true;$("tg").textContent="Tout afficher";$("mp").hidden=false;
- if(!map){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map);map.on("zoomend",()=>{if(!$("mp").hidden)draw(false)})}
+ if(!map){map=L.map("map").setView([47.262,-1.06],14);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map);map.on("zoomend",()=>{if(!$("mp").hidden)draw(false)})}
  setTimeout(()=>{map.invalidateSize();draw(true)},50);startWatch()};
 $("tg").onclick=e=>{only=!only;e.target.textContent=only?"Tout afficher":"3 prochains";draw(true)};
 $("me").onclick=()=>{if(me)map.setView(me,Math.max(map.getZoom(),16));else $("inf").textContent="Position pas encore trouvée, autorise la localisation."};
