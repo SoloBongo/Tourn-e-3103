@@ -34,20 +34,23 @@ let t,p=0;$("r").onclick=()=>{clearTimeout(t);if(++p<5){$("r").textContent="Enco
 paint();
 /* Localisation */
 let watch=null,first=true;
-function onPos(pos){me=[pos.coords.latitude,pos.coords.longitude];near=nearest();paint();showMe()}
+const km=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*111*Math.cos(a[0]*Math.PI/180));
+function onPos(pos){const was=me;me=[pos.coords.latitude,pos.coords.longitude];near=nearest();paint();showMe();if(!was&&map&&!$("mp").hidden)draw(true)}
 function onErr(e){c.textContent="Position indisponible : "+e.message}
 $("loc").onclick=()=>{if(!navigator.geolocation){c.textContent="Position non prise en charge";return}c.textContent="Recherche de ta position…";navigator.geolocation.getCurrentPosition(onPos,onErr,{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 function startWatch(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,timeout:30000,maximumAge:5000})}
 /* Carte */
-function showMe(){if(!map||!me)return;if(!meMk){meMk=L.circleMarker(me,{radius:8,color:"#fff",weight:2.5,fillColor:"#e11d48",fillOpacity:1}).addTo(map);meMk.bindTooltip("Moi",{permanent:true,direction:"top",className:"lb"})}else meMk.setLatLng(me)}
+function showMe(){if(!map||!me)return;if(!meMk){meMk=L.circleMarker(me,{radius:9,color:"#fff",weight:3,fillColor:"#e11d48",fillOpacity:1}).addTo(map);meMk.bringToFront();meMk.bindTooltip("Moi",{permanent:true,direction:"top",className:"lb"})}else meMk.setLatLng(me)}
 function draw(fit){const nx=N.findIndex((_,i)=>!d.has(i)),vis=only&&nx>=0?[nx,nx+1,nx+2].filter(i=>i<N.length):N.map((_,i)=>i),z=map.getZoom(),seen=new Map(),pts=[];
  layer.clearLayers();vis.forEach(i=>{const k=G[i].join();if(!seen.has(k))seen.set(k,[]);seen.get(k).push(i)});
  seen.forEach(ix=>{const i=ix[0],pp=G[i];pts.push(pp);
   const mk=L.circleMarker(pp,{radius:i===nx?7:5,color:"#fff",weight:1.5,fillColor:i===nx?"#f59e0b":d.has(i)?"#16a34a":"#1a73e8",fillOpacity:1}).addTo(layer);
   mk.bindTooltip("<b>"+(i+1)+"</b> <small style='width:auto;color:#333'>"+N[i]+(ix.length>1?" (+"+(ix.length-1)+")":"")+"</small>",{permanent:vis.length<=3||z>=16,direction:"right",offset:[6,0],className:"lb"});
   mk.on("click",()=>{$("inf").innerHTML=ix.map(j=>'<a href="'+gm(j)+'" target="_blank" rel="noopener">'+(j+1)+" · "+N[j]+(d.has(j)?" ✓":"")+"</a>").join("")})});
- if(only&&nx>=0)$("inf").innerHTML=vis.map(j=>'<a href="'+gm(j)+'" target="_blank" rel="noopener">'+(j+1)+" · "+N[j]+"</a>").join("");
- if(fit&&pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[50,50],maxZoom:17});showMe()}
+ const dm=me&&pts.length?Math.min(...pts.map(q=>km(q,me))):Infinity,note=dm>5&&dm<Infinity?'<div style="padding:6px 4px;color:#e11d48">📍 Tu es à '+Math.round(dm)+' km des arrêts affichés. Touche « Me centrer » pour te voir.</div>':"";
+ if(only&&nx>=0)$("inf").innerHTML=note+vis.map(j=>'<a href="'+gm(j)+'" target="_blank" rel="noopener">'+(j+1)+" · "+N[j]+"</a>").join("");
+ if(!(only&&nx>=0)&&note)$("inf").innerHTML=note;
+ if(fit&&pts.length)map.fitBounds(L.latLngBounds(dm<=5?pts.concat([me]):pts),{padding:[50,50],maxZoom:17});showMe()}
 $("m").onclick=()=>{only=true;$("tg").textContent="Tout afficher";$("mp").hidden=false;
  if(!map){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map);map.on("zoomend",()=>{if(!$("mp").hidden)draw(false)})}
  setTimeout(()=>{map.invalidateSize();draw(true)},50);startWatch()};
