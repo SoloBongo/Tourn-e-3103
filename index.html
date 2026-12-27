@@ -9,7 +9,7 @@ ol{list-style:none;margin:0 auto;padding:0;max-width:640px}li{display:flex;align
 li a{flex:1;padding:16px 8px;color:var(--acc);text-decoration:none}small{color:var(--mut);display:inline-block;width:2.6em}li.ok a{color:var(--mut);text-decoration:line-through}
 #mp{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;flex-direction:column}#mp[hidden]{display:none}#mp .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);gap:6px}#mp .bar span{display:flex;gap:6px}
 #map{flex:1;min-height:0}#inf{max-height:28vh;overflow:auto;border-top:1px solid var(--line);padding:6px 12px;font-size:15px}#inf a{display:block;flex:1;padding:8px 4px;color:var(--acc);text-decoration:none}#mc{padding:4px 12px;font-size:13px;color:var(--mut)}.ir{display:flex;align-items:center;gap:10px}.ir input{width:26px;height:26px;margin:0;flex:none}
-.lb{font-size:12px;padding:1px 4px;color:#111}.lb b{font-size:13px}</style></head><body>
+.lb{font-size:12px;padding:1px 4px;color:#111}.leaflet-tooltip.lb{opacity:.75;background:rgba(255,255,255,.6);border-color:transparent;box-shadow:none}.leaflet-tooltip.lb::before{display:none}.ct{flex:none;padding:4px 10px;font-size:20px;line-height:1}.lb b{font-size:13px}</style></head><body>
 <header><h1>Tournée 3103 <span><button id="loc">📍 Moi</button><button id="m">Carte</button></span></h1><div><span id="c" aria-live="polite"></span><button id="r">Tout décocher</button></div></header>
 <ol id="l"></ol>
 <div id="mp" hidden><div class="bar"><span><button id="tg">Tout afficher</button><button id="me">Me centrer</button><button id="fo">Suivre : non</button></span><button id="x">Fermer</button></div><div id="map"></div><div id="mc"></div><div id="inf"></div></div>
@@ -27,7 +27,7 @@ function toggle(i,want){clearTimeout(ut);if(ui!==i)un=0;ui=i;
  if(!want&&i<Math.max(...d)&&++un<3){paint("N° "+(i+1)+" : encore "+(3-un)+" fois");ut=setTimeout(()=>{un=0;paint()},3000);return}
  un=0;ui=-1;if(want){for(let j=0;j<=i;j++)d.add(j)}else{for(let j=i;j<N.length;j++)d.delete(j)}
  near=nearest();paint()}
-const irow=j=>'<div class="ir"><input type="checkbox" data-i="'+j+'"'+(d.has(j)?" checked":"")+' aria-label="Fait"><a href="'+gm(j)+'" target="_blank" rel="noopener">'+(j+1)+" · "+N[j]+"</a></div>";
+const irow=j=>'<div class="ir"><input type="checkbox" data-i="'+j+'"'+(d.has(j)?" checked":"")+' aria-label="Fait"><a href="'+gm(j)+'" target="_blank" rel="noopener">'+(j+1)+" · "+N[j]+'</a><button class="ct" data-c="'+j+'" aria-label="Centrer la carte">◎</button></div>';
 N.forEach((n,i)=>{const li=document.createElement("li"),lb=document.createElement("label"),b=document.createElement("input"),a=document.createElement("a"),s=document.createElement("small");
 b.type="checkbox";b.setAttribute("aria-label","Fait : "+n);
 b.onchange=()=>toggle(i,b.checked);
@@ -58,6 +58,7 @@ $("m").onclick=()=>{only=true;$("tg").textContent="Tout afficher";$("mp").hidden
  if(!map){map=L.map("map").setView([47.262,-1.06],14);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map);map.on("zoomend",()=>{if(!$("mp").hidden)draw(false)});map.on("dragstart",()=>{if(follow)setFollow(false)})}
  setTimeout(()=>{map.invalidateSize();draw(true)},50);startWatch()};
 $("inf").addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.i!==undefined)toggle(+t.dataset.i,t.checked)});
+$("inf").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-c]");if(b){const j=+b.dataset.c;setFollow(false);map.setView(G[j],Math.max(map.getZoom(),17),{animate:false})}});
 $("tg").onclick=e=>{setFollow(false);only=!only;e.target.textContent=only?"Tout afficher":"3 prochains";draw(true)};
 $("me").onclick=()=>{if(me)map.setView(me,Math.max(map.getZoom(),16));else $("inf").textContent="Position pas encore trouvée, autorise la localisation."};
 async function setFollow(v){follow=v;$("fo").textContent="Suivre : "+(v?"oui":"non");$("fo").style.background=v?"rgba(22,163,74,.3)":"";
